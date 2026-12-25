@@ -42,9 +42,24 @@ const tex = () => {
   }, 2);
 };
 const col = c => new THREE.Color(c);
+/* 털 껍질: 같은 구를 바깥으로 조금씩 키우며 노이즈로 깎아 한 올씩 남긴다 */
 const light = (c, k = .5) => col(c).lerp(col('#ffffff'), k);
+const SN = 13, shells = {};
+const shell = c => shells[c] ??= (() => {
+  const m = new THREE.MeshPhysicalMaterial({ color: c, roughness: 1, sheen: 1, sheenRoughness: .4, sheenColor: light(c, .65) });
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying float vK;').replace('#include <begin_vertex>', `vK=float(gl_InstanceID)/${SN - 1}.; vB=position; vec3 transformed=position*(1.+vK*.1); transformed.y-=vK*vK*.03; transformed.x+=vK*vK*.03*sin(position.y*7.+position.z*5.);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vB; varying float vK; float hh(vec3 p){p=fract(p*.3183+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+      float nn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      vec3 q=normalize(vB); float cl=nn(q*7.); float st=nn(q*34.)*.75+cl*.35; if(vK>.01&&st<vK*.85+.12)discard; diffuseColor.rgb*=mix(.42,1.12,pow(vK,.7))*(.85+.3*cl);`);
+  };
+  m.customProgramCacheKey = () => 'shell'; return m;
+})();
+const FSPH = new THREE.SphereGeometry(1, 24, 18), ID = new THREE.Matrix4();
 const cloth = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .92, sheen: 1, sheenRoughness: .45, sheenColor: light(c, .45), bumpMap: KNIT, bumpScale: 2.2, ...o });
-const fur = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 1, sheen: 1, sheenRoughness: .35, sheenColor: light(c, .6), bumpMap: FUR, bumpScale: 2.6, ...o });
+const fur = (c, o = {}) => { const m = new THREE.MeshPhysicalMaterial({ color: c, roughness: 1, sheen: 1, sheenRoughness: .35, sheenColor: light(c, .6), bumpMap: FUR, bumpScale: 2.6, ...o }); m.userData.fur = shell(c); return m; };
 const skin = c => new THREE.MeshPhysicalMaterial({ color: c, roughness: .55, sheen: .6, sheenRoughness: .5, sheenColor: col('#ff9d86'), clearcoat: .15, clearcoatRoughness: .5 });
 const gloss = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: c, roughness: .22, clearcoat: 1, clearcoatRoughness: .1, ...o });
 
@@ -54,7 +69,10 @@ const mesh = (g, m, p, s = 1, r) => {
   Array.isArray(s) ? o.scale.set(...s) : o.scale.setScalar(s);
   if (r) o.rotation.set(...r); o.castShadow = true; o.receiveShadow = true; return o;
 };
-const ball = (m, p, s, r) => mesh(SPH, m, p, s, r);
+const ball = (m, p, s, r) => {
+  const o = mesh(SPH, m, p, s, r); if (!m.userData.fur) return o;
+  const f = new THREE.InstancedMesh(FSPH, m.userData.fur, SN); for (let i = 0; i < SN; i++) f.setMatrixAt(i, ID); f.receiveShadow = true; f.frustumCulled = false; o.add(f); return o;
+};
 const capsule = (r, l) => new THREE.CapsuleGeometry(r, l, 8, 18);
 const tubeAlong = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), 24, r, 10);
 
@@ -84,7 +102,7 @@ const tubeGeo = () => {
   return TUBE;
 };
 const tubeMat = c => {
-  const m = new THREE.MeshPhysicalMaterial({ color: c, roughness: .2, clearcoat: 1, clearcoatRoughness: .06, envMapIntensity: 1.25 });
+  const m = new THREE.MeshPhysicalMaterial({ color: c, roughness: .24, clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: 1.5 });
   m.userData.hot = { value: 0 };
   m.onBeforeCompile = s => {
     s.uniforms.uHot = m.userData.hot;
@@ -98,7 +116,7 @@ const tubeMat = c => {
       // 얇은 비닐에 빛이 스며드는 느낌 + 맞았을 때 번쩍
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float fr=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),2.2);
-        totalEmissiveRadiance+=base*(.1+.55*fr)+vec3(1.,.9,.75)*uHot*(.5+fr);`);
+        totalEmissiveRadiance+=base*(.015+.16*fr)+vec3(1.,.8,.55)*uHot*(.16+.6*fr);`);
   };
   return m;
 };
@@ -166,7 +184,7 @@ const BUILD = [
       h.add(ball(f, [.55 * k, .2, -.06], [.24, .11, .08], [0, 0, .45 * k]));
     }
     g.add(ball(f, [0, .5, 0], [.5, .54, .46]), ball(l, [0, .48, .2], [.34, .4, .32])); scarf(g, '#1fa35c');
-    return { eyes: face(h, { y: .13, z: .455, gap: .2, mouth: false }), arm: f, mit: gloss('#3b2416', { roughness: .5 }), nose };
+    return { eyes: face(h, { y: .13, z: .5, gap: .2, mouth: false, s: .085 }), arm: f, mit: gloss('#3b2416', { roughness: .5 }), nose };
   },
   (g, h) => { // 눈사람
     const s = new THREE.MeshPhysicalMaterial({ color: '#f4f9ff', roughness: .8, sheen: 1, sheenColor: col('#bfe0ff'), bumpMap: FUR, bumpScale: .8 }), k = gloss('#16181f');
@@ -193,12 +211,12 @@ const BUILD = [
   },
   (g, h) => { // 펭귄
     const d = fur('#232a55', { roughness: .7 }), w = fur('#ffffff');
-    h.add(ball(d, [0, 0, 0], [.56, .54, .53]), ball(w, [-.15, -.02, .2], [.3, .36, .37]), ball(w, [.15, -.02, .2], [.3, .36, .37]), ball(w, [0, -.18, .2], [.38, .28, .36]));
-    h.add(mesh(new THREE.ConeGeometry(.13, .27, 20), gloss('#ffa21f', { roughness: .4 }), [0, -.06, .64], [1.1, 1, .7], [Math.PI / 2, 0, 0]));
+    h.add(ball(d, [0, 0, 0], [.56, .54, .53]), ball(w, [-.15, 0, .24], [.31, .36, .375]), ball(w, [.15, 0, .24], [.31, .36, .375]), ball(w, [0, -.17, .24], [.38, .29, .365]));
+    h.add(mesh(new THREE.ConeGeometry(.13, .27, 20), gloss('#ffa21f', { roughness: .4 }), [0, -.06, .7], [1.1, 1, .7], [Math.PI / 2, 0, 0]));
     const e = cloth('#4b5dff'); h.add(mesh(new THREE.TorusGeometry(.57, .045, 10, 40, Math.PI), gloss('#dfe5ff'), [0, .02, 0]));
     for (const k of [-1, 1]) h.add(ball(fur('#7d8bff'), [.56 * k, .02, 0], [.13, .21, .21]));
     g.add(ball(d, [0, .5, 0], [.53, .56, .48]), ball(w, [0, .46, .16], [.4, .47, .38])); scarf(g, '#ffc91f');
-    return { eyes: face(h, { y: .1, z: .525, gap: .17, mouth: false }), arm: d, mit: d, e };
+    return { eyes: face(h, { y: .1, z: .615, gap: .17, mouth: false, s: .085 }), arm: d, mit: d, e };
   },
   (g, h) => { // 요정
     h.add(ball(skin('#ffd8ba'), [0, 0, 0], [.53, .51, .5]));
@@ -212,23 +230,23 @@ const BUILD = [
   },
   (g, h) => { // 북극곰
     const f = fur('#f3f7fb'), n = gloss('#1a1c24');
-    h.add(ball(f, [0, 0, 0], [.57, .53, .53]), ball(f, [0, -.15, .36], [.27, .21, .25]), ball(n, [0, -.07, .6], [.09, .065, .05]));
+    h.add(ball(f, [0, 0, 0], [.57, .53, .53]), ball(f, [0, -.15, .36], [.27, .21, .25]), ball(n, [0, -.07, .635], [.09, .065, .05]));
     for (const k of [-1, 1]) h.add(ball(f, [.42 * k, .4, -.04], [.17, .17, .11]), ball(skin('#ffb7ae'), [.42 * k, .4, .04], [.095, .095, .05]));
     const b = cloth('#17cfc4'), pts = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI / 2; pts.push(new THREE.Vector2(Math.cos(a) * .46 + .001, Math.sin(a) * .36)); }
     h.add(mesh(new THREE.LatheGeometry(pts, 36), b, [0, .3, -.03]), mesh(new THREE.TorusGeometry(.45, .085, 12, 40), cloth('#ffffff'), [0, .32, -.03], 1, [Math.PI / 2, 0, 0]), ball(fur('#ffffff'), [0, .72, -.03], .13));
     g.add(ball(f, [0, .5, 0], [.55, .57, .5])); scarf(g, '#17cfc4');
-    return { eyes: face(h, { y: .08, z: .485, gap: .2, mouth: false }), arm: f, mit: f };
+    return { eyes: face(h, { y: .08, z: .53, gap: .2, mouth: false, s: .085 }), arm: f, mit: f };
   },
   (g, h) => { // 토끼
     const f = fur('#ffc2dd'), w = fur('#fff4f8'), i2 = skin('#ff8fb8');
-    h.add(ball(f, [0, 0, 0], [.54, .52, .51]), ball(w, [-.09, -.15, .4], [.15, .12, .13]), ball(w, [.09, -.15, .4], [.15, .12, .13]), ball(gloss('#ff5c93'), [0, -.07, .53], [.055, .04, .04]));
+    h.add(ball(f, [0, 0, 0], [.54, .52, .51]), ball(w, [-.09, -.15, .4], [.15, .12, .13]), ball(w, [.09, -.15, .4], [.15, .12, .13]), ball(gloss('#ff5c93'), [0, -.07, .565], [.055, .04, .04]));
     const ears = [];
     for (const k of [-1, 1]) {
       const e = new THREE.Group(); e.position.set(.22 * k, .4, -.06); e.rotation.z = -.17 * k;
       e.add(ball(f, [0, .4, 0], [.15, .48, .1]), ball(i2, [0, .4, .06], [.085, .36, .06])); h.add(e); ears.push(e);
     }
     g.add(ball(f, [0, .5, 0], [.5, .54, .46]), ball(w, [0, .46, .18], [.34, .4, .32])); scarf(g, '#ff3b4a');
-    return { eyes: face(h, { y: .1, z: .465, gap: .2, mouth: false }), arm: f, mit: w, ears };
+    return { eyes: face(h, { y: .1, z: .505, gap: .2, mouth: false, s: .085 }), arm: f, mit: w, ears };
   }
 ];
 

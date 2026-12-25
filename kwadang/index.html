@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1a1747">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
-<link rel="stylesheet" href="v13/ui.css">
+<link rel="stylesheet" href="v14/ui.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -23,10 +23,10 @@
 <script type="module">
 const code = (location.hash.slice(1).match(/^[A-Za-z]{4}$/) || [''])[0].toUpperCase();
 const small = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700;
-const phone = async () => (await import('./v13/js/phone.js')).startPhone(code);
+const phone = async () => (await import('./v14/js/phone.js')).startPhone(code);
 const host = async () => {
   document.getElementById('app').innerHTML = '<div id="load"><b>단지에 눈을 쌓는 중</b></div>';
-  try { await (await import('./v13/js/main.js')).startHost(); }
+  try { await (await import('./v14/js/main.js')).startHost(); }
   catch (e) { console.error(e); document.getElementById('app').innerHTML = '<div id="load"><b>3D 화면을 열지 못했어요. 크롬이나 엣지 최신 버전에서 다시 열어 주세요.</b></div>'; }
 };
 document.getElementById('rh').onclick = host; document.getElementById('rp').onclick = phone;

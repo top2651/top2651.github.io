@@ -193,6 +193,9 @@ export async function startHost() {
   let pt = 0, T0 = 0, warm = 0; const loop = now => { const ms = Math.min(200, now - (pt || now)); pt = now; T0 += ms / 1000; sim(Math.min(.05, ms / 1000), T0); post.render(T0); if (++warm > 40 && ms > 0 && ms < 190 && !document.hidden && !qp.get('q')) tune(ms); if (!window.__still) requestAnimationFrame(loop); };
   place(); setBots(G.bots); P.forEach((p, i) => { const [x, z] = spot(i); p.x = x; p.z = z; p.yaw = 0; }); G.ph = 'lobby'; cards(); if (hm.value) findHome(false);
   window.__kw = { G, P, W, sim, post, SHOT, cut, go, Cm, advance, nextRound, podium, lobby, MODES, fx, ren, cam, T, Q, setBots, findHome, step: n => { for (let i = 0; i < n; i++) { T0 += 1 / 60; sim(1 / 60, T0); } post.render(T0); } };
+  // 모든 종목의 셰이더를 미리 만들어 두어 경기 중에 멈칫하지 않게 한다
+  const tip = $('#load b'); let sec = 0; const tick = setInterval(() => { sec++; if (sec > 3) tip.textContent = `단지에 눈을 쌓는 중 (처음엔 20초쯤 걸려요)`; }, 1000);
+  if (!qp.get('q')) try { ren.setRenderTarget(post.main); await Promise.race([ren.compileAsync(scene, cam), new Promise(r => setTimeout(r, 45000))]); ren.setRenderTarget(null); } catch (e) { console.warn(e); } clearInterval(tick);
   requestAnimationFrame(t => { loop(t); $('#load').classList.add('bye'); setTimeout(() => $('#load')?.remove(), 700); });
 
   /* ───────── 방 열기 ───────── */

@@ -36,7 +36,7 @@ export async function startHost() {
   const Cm = { p: SHOT.lobby.p.clone(), l: SHOT.lobby.l.clone(), f: 49, d: 19, a: .34, off: 1, A: null, B: SHOT.lobby, t: 1, dur: 1, e: outExpo, tr: 0, z: 0, fx: 0, fz: 0, kick: 0 };
   const go = (s, d = 1, e = outExpo) => { Cm.A = { p: Cm.p.clone(), l: Cm.l.clone(), f: Cm.f, d: Cm.d, a: Cm.a, off: Cm.off }; Cm.B = s; Cm.t = 0; Cm.dur = d; Cm.e = e; }, cut = s => { go(s, 0); Cm.t = 1; }, shake = k => { Cm.tr = Math.min(1, Cm.tr + k); };
   const camStep = (dt, t) => {
-    if (WK?.on) return WK.step(dt, t);
+    if (WK?.on) { WK.step(dt, t); if (!W.day) { const q = clamp((Math.hypot(WK.cy.x, WK.cy.z + 4) - 17) / 24, 0, 1); lens.ex.value = .8 + .95 * q; lens.tint.value.set(1 + .13 * q, 1 + .03 * q, 1 - .13 * q); } return; }
     if (TR.on) return trStep(dt);
     Cm.t = Cm.dur ? Math.min(1, Cm.t + dt / Cm.dur) : 1; const k = Cm.e(Cm.t), A = Cm.A || Cm.B, B = Cm.B, mx = (a, b) => a + (b - a) * k; Cm.p.lerpVectors(A.p, B.p, k); Cm.l.lerpVectors(A.l, B.l, k); Cm.f = mx(A.f, B.f); Cm.d = mx(A.d, B.d); Cm.a = mx(A.a, B.a); Cm.off = mx(A.off || 0, B.off || 0);
     let x = 0, zz = 0, z = 0; if (B === SHOT.play && G.ph === 'play') { const a = P.filter(p => p.alive); if (a.length) { for (const p of a) { x += p.x; zz += p.z; } x /= a.length; zz /= a.length; z = clamp(1 - Math.max(...a.map(p => Math.hypot(p.x - x, p.z - zz))) / 10, 0, 1) * .2; } x *= .22; zz *= .22; }
@@ -232,7 +232,7 @@ export async function startHost() {
   let pt = 0, T0 = 0, warm = 0, fno = 0; const gl = ren.getContext(), fen = [];
   const loop = now => {
     if (!window.__still) requestAnimationFrame(loop); while (fen.length && gl.clientWaitSync(fen[0], 0, 0) !== gl.TIMEOUT_EXPIRED) gl.deleteSync(fen.shift());
-    if (hold) return; const gap = now - (pt || now - 17); if (gap < 14.6 || fen.length > 1 && gap < 600) return; const ms = Math.min(200, gap); pt = now; T0 += ms / 1000; fno++; W.spots.forEach((s, i) => { s.shadow.needsUpdate = fno % 2 === i; });
+    if (hold) return; const gap = now - (pt || now - 17); if (gap < 14.6 || fen.length > 1 && gap < 600) return; const ms = Math.min(200, gap); pt = now; T0 += ms / 1000; fno++; const sp = !TR.on || !W.day && (!WK.on || Math.hypot(WK.cy.x, WK.cy.z) < 60); W.spots.forEach((s, i) => { s.shadow.needsUpdate = sp && fno % 2 === i; });
     sim(Math.min(.05, ms / 1000), T0); post.render(T0); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) fen.push(f); gl.flush(); if (++warm > 40 && ms < 190 && (!TR.on || WK.on) && !document.hidden && !qp.get('q')) tune(ms);
   };
   place(); setBots(G.bots); P.forEach((p, i) => { const [x, z] = spot(i); p.x = x; p.z = z; p.yaw = 0; }); G.ph = 'lobby'; cards(); if (hm.value) findHome(false).then(() => { if (!tv.hidden) qp.has('walk') ? openWalk() : qp.has('map') && openTour(); });

@@ -189,14 +189,20 @@ export async function startHost() {
     if (G.ph === 'play' && G.mode.time) { const l = Math.max(0, G.mode.time - G.t), c = Math.ceil(l); if (c !== G.lc) { G.lc = c; UI.clock(c); if (c <= 5 && c > 0) sfx('count'); if (c % 2 === 0) hud(); } if (l <= 0) endPlay(.8); } else if (G.lc !== '') { G.lc = ''; UI.clock(''); }
     camStep(rdt, t); draw(dt, t); fx.update(dt, vh * Q.pr); W.update(dt, t, cam);
   };
-  let acc = 0, fr = 0; const tune = ms => { acc += ms; if (++fr < 45) return; const a = acc / fr; acc = fr = 0; if (a < 23) return; if (Q.pr > 1) { Q.pr = Math.max(1, Q.pr * .85); size(); } else if (Q.dof) { Q.dof = 0; } else if (Q.pr > .75) { Q.pr = .75; size(); } else if (W.moon.shadow.mapSize.x > 1600) { W.moon.shadow.mapSize.set(1536, 1536); W.moon.shadow.map?.dispose(); W.moon.shadow.map = null; } else if (post.q.ao) post.q.ao = 0; else if (Q.pr > Q.min) { Q.pr = Q.min; size(); } };
-  let pt = 0, T0 = 0, warm = 0; const loop = now => { const ms = Math.min(200, now - (pt || now)); pt = now; T0 += ms / 1000; sim(Math.min(.05, ms / 1000), T0); post.render(T0); if (++warm > 40 && ms > 0 && ms < 190 && !document.hidden && !qp.get('q')) tune(ms); if (!window.__still) requestAnimationFrame(loop); };
+  let acc = 0, fr = 0; const tune = ms => { acc += ms; if (++fr < 45) return; const a = acc / fr; acc = fr = 0; if (a < 27) return; if (Q.pr > 1) { Q.pr = Math.max(1, Q.pr * .85); size(); } else if (Q.dof) { Q.dof = 0; } else if (Q.pr > .75) { Q.pr = .75; size(); } else if (W.moon.shadow.mapSize.x > 1600) { W.moon.shadow.mapSize.set(1536, 1536); W.moon.shadow.map?.dispose(); W.moon.shadow.map = null; } else if (post.q.ao) post.q.ao = 0; else if (Q.pr > Q.min) { Q.pr = Q.min; size(); } };
+  // 그래픽카드에 주문이 두 장 넘게 쌓이지 않게 한다. 안 그러면 고주사율 모니터에서 밀렸다가 0.3초씩 멈춘다
+  let pt = 0, T0 = 0, warm = 0, fno = 0; const gl = ren.getContext(), fen = [];
+  const loop = now => {
+    if (!window.__still) requestAnimationFrame(loop); while (fen.length && gl.clientWaitSync(fen[0], 0, 0) !== gl.TIMEOUT_EXPIRED) gl.deleteSync(fen.shift());
+    const gap = now - (pt || now - 17); if (gap < 14.6 || fen.length > 1 && gap < 600) return; const ms = Math.min(200, gap); pt = now; T0 += ms / 1000; fno++; W.spots.forEach((s, i) => { s.shadow.needsUpdate = fno % 2 === i; });
+    sim(Math.min(.05, ms / 1000), T0); post.render(T0); const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) fen.push(f); gl.flush(); if (++warm > 40 && ms < 190 && !document.hidden && !qp.get('q')) tune(ms);
+  };
   place(); setBots(G.bots); P.forEach((p, i) => { const [x, z] = spot(i); p.x = x; p.z = z; p.yaw = 0; }); G.ph = 'lobby'; cards(); if (hm.value) findHome(false);
   window.__kw = { G, P, W, sim, post, SHOT, cut, go, Cm, advance, nextRound, podium, lobby, MODES, fx, ren, cam, T, Q, setBots, findHome, step: n => { for (let i = 0; i < n; i++) { T0 += 1 / 60; sim(1 / 60, T0); } post.render(T0); } };
   // 모든 종목의 셰이더를 미리 만들어 두어 경기 중에 멈칫하지 않게 한다
   const tip = $('#load b'); let sec = 0; const tick = setInterval(() => { sec++; if (sec > 3) tip.textContent = `단지에 눈을 쌓는 중 (처음엔 20초쯤 걸려요)`; }, 1000);
   if (!qp.get('q')) try { ren.setRenderTarget(post.main); await Promise.race([ren.compileAsync(scene, cam), new Promise(r => setTimeout(r, 45000))]); ren.setRenderTarget(null); W.setLake(true); Gm.warm(); P.forEach(p => p.cl.visible = true); post.render(0); Gm.clear(); P.forEach(p => p.cl.visible = false); W.setLake(false); await new Promise(r => setTimeout(r, 30)); post.render(0); } catch (e) { console.warn(e); } clearInterval(tick);
-  requestAnimationFrame(t => { loop(t); $('#load').classList.add('bye'); setTimeout(() => $('#load')?.remove(), 700); });
+  W.spots.forEach(s => { s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; }); requestAnimationFrame(t => { loop(t); $('#load').classList.add('bye'); setTimeout(() => $('#load')?.remove(), 700); });
 
   /* ───────── 방 열기 ───────── */
   try {

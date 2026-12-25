@@ -14,12 +14,12 @@ const getJSON = async u => { const r = await fetch(u); if (!r.ok) throw new Erro
 
 export async function loadHome(text) {
   const q = parseHome(text); if (!q.name || !q.dong) return null;
-  const id = q.name.replace(/\s/g, '') + '/' + q.dong, hit = store.get(KEY); if (hit?.id === id) return { ...hit, ho: q.ho };
+  const id = q.name.replace(/\s/g, '') + '/' + q.dong, hit = store.get(KEY); if (hit?.id === id) return { ...hit, ho: q.ho, name: q.name };
   const tries = [q.name + (/아파트/.test(q.name) ? '' : ' 아파트'), q.name]; let P = [];
   for (const t of tries) { P = await getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=kr&q=' + encodeURIComponent(t)); if (P.length) break; }
   for (const p of P.slice(0, 3)) {
     const la = +p.lat, lo = +p.lon, a = .0031, b = .0038, J = await getJSON(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${(lo - b).toFixed(5)},${(la - a).toFixed(5)},${(lo + b).toFixed(5)},${(la + a).toFixed(5)}`);
-    const r = arrange(J.elements, q.dong, la, lo); if (r) { const o = { id, ...r }; store.set(KEY, o); return { ...o, ho: q.ho }; }
+    const r = arrange(J.elements, q.dong, la, lo); if (r) { const o = { id, ...r }; store.set(KEY, o); return { ...o, ho: q.ho, name: q.name }; }
   }
   return null;
 }
@@ -44,10 +44,10 @@ function arrange(E, dong, la, lo) {
 
 /* 단지 둘러보기: 전체 동·길·놀이터·학교까지. 좌표계는 arrange와 같다(우리 동이 원점, 긴 면이 앞) */
 export async function loadTour(text) {
-  const q = parseHome(text); if (!q.name || !q.dong) return null; const KEY2 = 'kw_tour1', id = q.name.replace(/\s/g, '') + '/' + q.dong, hit = store.get(KEY2); if (hit?.id === id) return { ...hit, ho: q.ho };
+  const q = parseHome(text); if (!q.name || !q.dong) return null; const KEY2 = 'kw_tour2', id = q.name.replace(/\s/g, '') + '/' + q.dong, hit = store.get(KEY2); if (hit?.id === id) return { ...hit, ho: q.ho, name: q.name };
   let P = []; for (const t of [q.name + (/아파트/.test(q.name) ? '' : ' 아파트'), q.name]) { P = await getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=kr&q=' + encodeURIComponent(t)); if (P.length) break; } if (!P.length) return null;
   const la = +P[0].lat, lo = +P[0].lon, N = P.filter(p => Math.hypot((p.lat - la) * 111, (p.lon - lo) * 88) < .8), A = N.map(p => +p.lat), O = N.map(p => +p.lon), J = await getJSON(`https://api.openstreetmap.org/api/0.6/map.json?bbox=${(Math.min(...O) - .0042).toFixed(5)},${(Math.min(...A) - .003).toFixed(5)},${(Math.max(...O) + .0042).toFixed(5)},${(Math.max(...A) + .0036).toFixed(5)}`);
-  const r = arrangeTour(J.elements, q.dong, la, lo, q.name); if (!r) return null; const o = { id, ...r }; store.set(KEY2, o); return { ...o, ho: q.ho };
+  const r = arrangeTour(J.elements, q.dong, la, lo, q.name); if (!r) return null; const o = { id, ...r }; store.set(KEY2, o); return { ...o, ho: q.ho, name: q.name };
 }
 const inside = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
 const RW = { trunk: 14, primary: 13, secondary: 15, tertiary: 9, residential: 6.5, unclassified: 6, service: 5.4, primary_link: 5, secondary_link: 5, living_street: 5.5, footway: 2.4, path: 2, pedestrian: 5, cycleway: 1.8, steps: 2 };
@@ -61,7 +61,7 @@ export function arrangeTour(E, dong, la, lo, name) {
   // 지도에 이름이 빠진 동이 하나뿐이고 번호도 하나만 비면 그 번호다
   own.forEach((_, i) => { const L = B.filter(b => b.o === i + 1 && b.apt), K = L.filter(b => b.n).map(b => +b.n), U = L.filter(b => !b.n); if (K.length < 5 || U.length !== 1) return; const miss = []; for (let n = Math.min(...K); n <= Math.max(...K); n++) if (!K.includes(n)) miss.push(n); if (miss.length === 1) U[0].n = String(miss[0]); });
   const c = h.ux, s = h.uz, r1 = v => Math.round(v * 10) / 10, tf = ([x, z]) => { const dx = x - h.x, dz = z - h.z; return [r1((dx * c + dz * s) * S), r1((-dx * s + dz * c) * S)]; };
-  const list = []; for (const b of B) { const [x, z] = tf([b.x, b.z]); if (Math.hypot(x, z) > 380 || b.L < 7 || b.D < 4) continue; const r = -Math.atan2(b.uz * c - b.ux * s, b.ux * c + b.uz * s); list.push({ n: b.n, f: +b.t['building:levels'] || (b.apt ? 15 : /commercial/.test(b.t.building) ? 5 : 3), L: r1(b.L * S), D: r1(b.D * S), x, z, r: Math.round(r * 1000) / 1000, apt: b.apt ? 1 : 0, own: b.o, me: b === h ? 1 : 0, nm: b.o ? '' : String(b.t.name || '').slice(0, 14) }); }
+  const list = []; for (const b of B) { const [x, z] = tf([b.x, b.z]); if (Math.hypot(x, z) > 380 || b.L < 7 || b.D < 4) continue; const r = -Math.atan2(b.uz * c - b.ux * s, b.ux * c + b.uz * s); list.push({ n: b.n, f: +b.t['building:levels'] || (b.apt ? 15 : /commercial/.test(b.t.building) ? 5 : 3), L: r1(b.L * S), D: r1(b.D * S), x, z, r: Math.round(r * 1000) / 1000, apt: b.apt ? 1 : 0, own: b.o, me: b === h ? 1 : 0, nm: b.o && b.apt ? '' : String(b.t.name || '').slice(0, 14) }); }
   const cut = p => p.some(q => Math.hypot(q[0], q[1]) < 420), roads = [], areas = []; for (const w of W) { const p = w.p.map(tf), t = w.t; if (!cut(p)) continue; if (t.highway && RW[t.highway] && !/yes/.test(t.tunnel || '') && !/지하/.test(t.name || '')) roads.push({ k: t.highway, w: r1(RW[t.highway] * S), x: t.footway === 'crossing' ? 1 : 0, nm: t.name || '', p }); else if (!t.building && p.length > 3 && (t.leisure || t.amenity || t.landuse || t.natural)) areas.push({ k: t.leisure || t.amenity || t.natural || t.landuse, nm: t.name || '', p }); }
   return { list, roads, areas, own: own.map(p => p.map(tf)) };
 }

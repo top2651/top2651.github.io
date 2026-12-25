@@ -297,6 +297,28 @@ export function makeRider(i) {
   };
 }
 
+/* 두 발로 걷는 모습. 몸과 얼굴은 튜브를 탈 때와 같은 모델이다 */
+export function makeWalker(i) {
+  tex(); BLUSH ??= new THREE.MeshBasicMaterial({ map: blushTex(), transparent: true, depthWrite: false, opacity: .75 }); EYE ??= new THREE.MeshPhysicalMaterial({ color: '#0d0a12', roughness: .08, clearcoat: 1 }); SHINE ??= new THREE.MeshBasicMaterial({ color: '#ffffff' });
+  const root = new THREE.Group(), hip = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); root.scale.setScalar(.6); root.add(hip); hip.add(body); body.position.y = .5; head.position.set(0, 1.4, .02); body.add(head); const b = BUILD[i](body, head), legs = [], arms = [], boot = b.thin ? cloth('#2b3350') : b.mit;
+  for (const k of [-1, 1]) {
+    const l = new THREE.Group(); l.position.set(.21 * k, .66, 0); l.add(mesh(capsule(b.thin ? .1 : .16, .26), b.arm, [0, -.26, 0]), ball(boot, [0, -.52, .07], [.185, .14, .27]), mesh(new THREE.TorusGeometry(.15, .05, 8, 20), b.cuff || cloth('#ffffff'), [0, -.4, 0], 1, [Math.PI / 2, 0, 0])); hip.add(l); legs.push(l);
+    const a = new THREE.Group(); a.position.set(.4 * k, .82, .02); const t = b.thin ? .05 : .115; a.add(mesh(tubeAlong([[0, 0, 0], [.15 * k, -.2, .03], [.2 * k, -.42, .07]], t), b.arm, [0, 0, 0]), ball(b.mit, [.21 * k, -.5, .09], .145)); if (b.cuff) a.add(ball(b.cuff, [.2 * k, -.42, .08], [.13, .06, .13])); body.add(a); arms.push(a);
+  }
+  const st = { ph: 0, sq: 0, sqv: 0, blink: 2, amp: 0, air: 0, last: 1 };
+  return {
+    root, head, i, bump(k = 1) { st.sqv -= 8 * k; },
+    update(dt, t, { sp = 0, air = 0, step } = {}) {
+      st.sqv += (-st.sq * 210 - st.sqv * 12) * dt; st.sq = Math.max(-.35, Math.min(.35, st.sq + st.sqv * dt)); const mv = sp > .25; st.ph += dt * (mv ? 5.2 + sp * 1.55 : 0); if (!mv) st.ph += (Math.round(st.ph / Math.PI) * Math.PI - st.ph) * Math.min(1, dt * 9);
+      const e = 1 - Math.exp(-dt * 10); st.amp += ((mv ? Math.min(1, .42 + sp * .11) : 0) - st.amp) * e; st.air += ((air ? 1 : 0) - st.air) * e; const s = Math.sin(st.ph), A = st.amp * .95;
+      legs[0].rotation.x = s * A * (1 - st.air) - st.air * .7; legs[1].rotation.x = -s * A * (1 - st.air) + st.air * .45; arms[0].rotation.x = -s * A * 1.05 * (1 - st.air) - st.air * 2.2; arms[1].rotation.x = s * A * 1.05 * (1 - st.air) - st.air * 2.2; arms[0].rotation.z = -.05 - st.amp * .12 - st.air * .4; arms[1].rotation.z = .05 + st.amp * .12 + st.air * .4;
+      const br = Math.sin(t * 2.2 + i) * .012 * (1 - st.amp); hip.position.y = Math.abs(Math.cos(st.ph)) * .09 * st.amp; hip.rotation.x = sp * .032; hip.rotation.z = Math.sin(st.ph) * .045 * st.amp; hip.rotation.y = s * .1 * st.amp; hip.scale.set(1 - st.sq * .5, 1 + st.sq + br, 1 - st.sq * .5);
+      head.rotation.x = -hip.rotation.x * .8; head.rotation.y = -hip.rotation.y + (mv ? 0 : Math.sin(t * .7 + i * 2) * .28); head.rotation.z = -hip.rotation.z * .6; if (b.ears) b.ears.forEach((q, j) => { q.rotation.x = -.1 - sp * .06 + Math.abs(Math.cos(st.ph)) * .22 * st.amp + st.air * .5; q.rotation.z = j ? -.17 : .17; }); if (b.nose) b.nose.material.emissiveIntensity = 2.2 + Math.sin(t * 5) * .8;
+      const sg = Math.sign(Math.cos(st.ph)) || 1; if (sg !== st.last) { st.last = sg; if (mv && !air) step?.(s > 0 ? 1 : -1); } st.blink -= dt; if (st.blink < 0) st.blink = 1.6 + Math.random() * 3.4; const y = st.blink < .1 ? .12 : 1; b.eyes.forEach(q => { q.scale.y = y; });
+    }
+  };
+}
+
 /* 탈락한 사람이 타는 눈구름 */
 export function makeCloud(i) {
   const g = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ color: light(CHARS[i].c, .62), roughness: 1, sheen: 1, sheenColor: col('#ffffff'), emissive: col(CHARS[i].c), emissiveIntensity: .22 });

@@ -22,9 +22,13 @@ export const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map(([r, y])
 
 /* ── 재질: 세월의 때, 요철, 쌓인 눈까지 한 번에 ──
    snow: 눈이 앉기 시작하는 기울기(낮을수록 많이), dirt: 얼룩, bump: 표면 요철 */
-export const surf = (o = {}, { snow = .5, amt = 1, dirt = .35, bump = .5, scale = 2.4, extra = '', head = '' } = {}) => {
+/* 낮밤(0 밤, 1 낮)과, 걸을 때 카메라 바로 앞의 나무를 비쳐 보이게 하는 거리 */
+export const DAY = { value: 0 }, NEAR = { value: 0 }, GLOW = [], glow = (m, d = .7) => { GLOW.push([m, m.color.clone(), d]); return m; };
+const NF = '#include <clipping_planes_fragment>\nif(uNr>0.){float nq=length(vViewPosition);if(nq<uNr&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(uNr*.66,uNr,nq))discard;}';
+export const surf = (o = {}, { snow = .5, amt = 1, dirt = .35, bump = .5, scale = 2.4, extra = '', head = '', near = 0 } = {}) => {
   const m = new THREE[o.clearcoat ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](o); const f = x => x.toFixed(3);
   m.onBeforeCompile = s => {
+    s.uniforms.dy = DAY; s.uniforms.uNr = NEAR; if (near) s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', NF);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN,vWQ,vLP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP=position;')
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
       { mat4 mm=modelMatrix;
@@ -32,31 +36,39 @@ export const surf = (o = {}, { snow = .5, amt = 1, dirt = .35, bump = .5, scale 
         mm=modelMatrix*instanceMatrix;
       #endif
       vWN=normalize(mat3(mm)*objectNormal); vWQ=(mm*vec4(transformed,1.)).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWN,vWQ,vLP;' + NOISE + head + `
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dy,uNr; varying vec3 vWN,vWQ,vLP;' + NOISE + head + `
       vec2 tri(vec3 p,vec3 n){n=abs(n);return n.y>n.x&&n.y>n.z?p.xz:(n.x>n.z?p.zy:p.xy);}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 gN=normalize(vWN); vec2 tq=tri(vWQ,gN); float grime=fbm(tq*vec2(1.3,.55)*.7+3.)*.6+fbm(tq*5.)*.4;
       diffuseColor.rgb*=mix(1.,.45+grime*1.05,${f(dirt)});${extra}
       float sn=smoothstep(${f(snow)},${f(snow + .2)},gN.y+(vn(vWQ.xz*2.7+vWQ.y*1.7)-.5)*.6)*${f(amt)};
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.79,.93)*(.86+.2*vn(tq*9.)),sn);`)
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.72,.79,.93),vec3(.86,.88,.92),dy)*(.86+.2*vn(tq*9.)),sn);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+(grime-.5)*.35,.04,1.),.92,sn);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-sn;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { float e=.02; vec2 q=tq*${f(scale)}*4.; float a=fbm(q),b=fbm(q+vec2(e*8.,0.)),c=fbm(q+vec2(0.,e*8.)); vec3 g=vec3(a-b,a-c,0.)*${f(bump)}*(1.+sn*1.6); vec3 ax=abs(gN); vec3 wg=ax.y>ax.x&&ax.y>ax.z?vec3(g.x,0.,g.y):(ax.x>ax.z?vec3(0.,g.y,g.x):vec3(g.x,g.y,0.)); normal=normalize(normal+(viewMatrix*vec4(wg,0.)).xyz); }`);
   };
-  const key = 'surf' + [snow, amt, dirt, bump, scale, extra].join(); m.customProgramCacheKey = () => key; return m;
+  const key = 'surf' + [snow, amt, dirt, bump, scale, extra, near].join(); m.customProgramCacheKey = () => key; return m;
 };
 export const plain = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o });
-export const snowMat = () => SN ??= surf({ color: '#cfdcf2', roughness: .9 }, { snow: -2, dirt: 0, bump: .55, scale: 1.4 }); let SN;
+export const snowMat = () => SN ??= surf({ color: '#cfdcf2', roughness: .9 }, { snow: -2, dirt: 0, bump: .55, scale: 1.4, near: 1 }); let SN;
 export const iron = () => IR ??= surf({ color: '#11161c', roughness: .42, metalness: .75 }, { snow: .62, dirt: .3, bump: .3, scale: 5 }); let IR;
+
+/* 넓게 흩어진 묶음을 구역으로 나눠, 보이지 않는 구역은 그리지 않게 한다 */
+export const zones = (par, cell = 120, min = 9e4) => {
+  for (const o of [...par.children]) {
+    if (!o.isInstancedMesh || o.userData.no || o.userData.live) continue; const ge = o.geometry, t = (ge.index ? ge.index.count : ge.attributes.position.count) / 3; if (t * o.count < min || o.count < 24) continue; const M = o.instanceMatrix.array, K = o.instanceColor?.array, Z = new Map(); for (let i = 0; i < o.count; i++) { const k = Math.floor(M[i * 16 + 12] / cell) + ',' + Math.floor(M[i * 16 + 14] / cell); (Z.get(k) || Z.set(k, []).get(k)).push(i); }
+    for (const L of Z.values()) { const n = new THREE.InstancedMesh(ge, o.material, L.length); if (K) n.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3), 3); L.forEach((i, j) => { n.instanceMatrix.array.set(M.subarray(i * 16, i * 16 + 16), j * 16); if (K) n.instanceColor.array.set(K.subarray(i * 3, i * 3 + 3), j * 3); }); n.castShadow = o.castShadow; n.receiveShadow = o.receiveShadow; n.renderOrder = o.renderOrder; n.position.copy(o.position); n.visible = o.visible; par.add(n); } par.remove(o); o.dispose();
+  }
+};
 
 /* ── 전구 ── */
 export const leds = (pos, cols, size = 1, tw = 1) => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   const m = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, s: { value: size }, h: { value: 1 }, tw: { value: tw }, on: { value: 1 } }, vertexColors: true,
-    vertexShader: `uniform float t,s,h,tw,on; varying vec3 c; void main(){vec4 m=modelViewMatrix*vec4(position,1.);float ph=fract(sin(dot(position,vec3(12.9,78.2,37.7)))*4375.5);
-      float k=mix(1.,.4+.8*pow(.5+.5*sin(t*(1.1+ph*1.6)+ph*40.),2.),tw); c=color*k*on; gl_Position=projectionMatrix*m; gl_PointSize=max(1.6,s*h*.075/-m.z);}`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, s: { value: size }, h: { value: 1 }, tw: { value: tw }, on: { value: 1 }, dy: DAY }, vertexColors: true,
+    vertexShader: `uniform float t,s,h,tw,on,dy; varying vec3 c; void main(){vec4 m=modelViewMatrix*vec4(position,1.);float ph=fract(sin(dot(position,vec3(12.9,78.2,37.7)))*4375.5);
+      float k=mix(1.,.4+.8*pow(.5+.5*sin(t*(1.1+ph*1.6)+ph*40.),2.),tw); c=color*k*on*(1.-.82*dy); gl_Position=projectionMatrix*m; gl_PointSize=max(1.6,s*h*.075/-m.z);}`,
     fragmentShader: `varying vec3 c; void main(){float r=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-r),3.);float k=smoothstep(.26,.1,r);gl_FragColor=vec4(c*(a*.35+k*3.4),1.);}`
   });
   const p = new THREE.Points(g, m); p.frustumCulled = false; p.userData.led = 1; return p;
@@ -83,12 +95,12 @@ export const needleMat = (snow = .35, glow = null) => {
   const m = new THREE.MeshStandardMaterial({ map: bt(snow), alphaTest: .42, side: THREE.DoubleSide, roughness: .85, vertexColors: true, alphaToCoverage: true });
   m.userData.g = { value: glow ? 1 : 0 };
   m.onBeforeCompile = s => {
-    s.uniforms.uG = m.userData.g;
+    s.uniforms.uG = m.userData.g; s.uniforms.dy = DAY; s.uniforms.uNr = NEAR;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aI; varying float vI; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvI=aI; vWN=objectNormal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vI; varying vec3 vWN; uniform float uG;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vI; varying vec3 vWN; uniform float uG,dy,uNr;').replace('#include <clipping_planes_fragment>', NF)
       .replace('#include <normal_fragment_begin>', 'float faceDirection=1.; vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance+=uG*vec3(1.5,.52,.1)*pow(1.-vI,2.2)*(.35+diffuseColor.rgb*1.6); diffuseColor.rgb*=.35+.65*vI;`);
+        totalEmissiveRadiance+=(1.-.9*dy)*uG*vec3(1.5,.52,.1)*pow(1.-vI,2.2)*(.35+diffuseColor.rgb*1.6); diffuseColor.rgb*=.35+.65*vI;`);
   };
   m.customProgramCacheKey = () => 'needle'; return m;
 };
@@ -109,7 +121,7 @@ export const firGeo = (n, H, R, sd, o = {}) => {
 };
 /* 가지에 얹힌 눈더미 */
 export const padGeo = pads => { const s0 = new THREE.IcosahedronGeometry(1, 4); s0.deleteAttribute('uv'); s0.deleteAttribute('normal'); const s = mergeVertices(s0), G = []; for (const [x, y, z, r, a] of pads) { const g = s.clone(), p = g.attributes.position, k = sr() * 50; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Z = p.getZ(i), f = 1 + .2 * Math.sin(X * 3 + k) * Math.cos(Z * 2.6 + k) + .09 * Math.sin(X * 8 + k * 2) * Math.sin(Z * 7 + k) + .05 * Math.sin(X * 17 + Z * 13 + k); p.setXYZ(i, p.getX(i) * f, Math.max(-.25, p.getY(i)) * f, p.getZ(i) * f); } g.applyMatrix4(M4([x, y + r * .1, z], [0, -a, -.22], [r * 1.45, r * .42, r])); g.computeVertexNormals(); G.push(g); } return merge(G); };
-export const barkMat = () => BK ??= surf({ color: '#4a3a30', roughness: .95 }, { snow: .45, dirt: .6, bump: 1.6, scale: 3, extra: 'diffuseColor.rgb*=.6+.7*vn(tq*vec2(14.,2.5));' }); let BK;
+export const barkMat = () => BK ??= surf({ color: '#4a3a30', roughness: .95 }, { snow: .45, dirt: .6, bump: 1.6, scale: 3, extra: 'diffuseColor.rgb*=.6+.7*vn(tq*vec2(14.,2.5));', near: 1 }); let BK;
 
 /* ── 리본과 리스 ── */
 export const velvet = () => VL ??= new THREE.MeshPhysicalMaterial({ color: '#8e0b16', roughness: .75, sheen: 1, sheenRoughness: .35, sheenColor: C('#ff5a55'), side: THREE.DoubleSide }); let VL;

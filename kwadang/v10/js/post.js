@@ -55,13 +55,13 @@ export class Pipeline {
     this.mDof = mat(`uniform sampler2D tC; uniform vec2 res; varying vec2 u; void main(){vec4 c=texture2D(tC,u);vec3 s=c.rgb;float w=1.;float mx=res.y*.011;vec2 px=1./res;
       for(int i=1;i<25;i++){float r=sqrt(float(i)/25.),a=float(i)*2.399963;vec4 q=texture2D(tC,u+vec2(cos(a),sin(a))*r*mx*px);float qa=abs(q.a),need=r; float cov=q.a<c.a?qa:min(qa,abs(c.a)+.02); float k=smoothstep(need-.12,need+.12,cov);s+=q.rgb*k;w+=k;}
       gl_FragColor=vec4(s/w,1.);}`, { tC: { value: this.c.texture } });
-    this.mOut = mat(`uniform sampler2D tC; uniform vec2 res; uniform float t,ca,fl,dim,ex; uniform vec3 tint; varying vec2 u;
+    this.mOut = mat(`uniform sampler2D tC; uniform vec2 res; uniform float t,ca,fl,dim,ex,gr; uniform vec3 tint; varying vec2 u;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       vec3 aces(vec3 v){v*=ex/.6;const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);v=A*v;v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081);return clamp(B*v,0.,1.);}
       void main(){vec2 c=u-.5;float e=dot(c,c)*(.0028+ca*.06);vec3 s=vec3(texture2D(tC,u+c*e).r,texture2D(tC,u).g,texture2D(tC,u-c*e).b);
         s*=mix(1.,.3,smoothstep(.22,1.05,length(c*vec2(1.,1.08))*1.25)); s=aces(s);
-        float l=dot(s,vec3(.2126,.7152,.0722)); s=mix(s,s*vec3(.88,.96,1.16),(1.-smoothstep(0.,.45,l))*.75); s=mix(s,s*vec3(1.06,1.,.92),smoothstep(.45,.95,l)*.7); s=mix(vec3(l),s,1.1); s*=tint;
-        s=pow(max(s,0.),vec3(1./2.2)); s=s*s*(3.-2.*s)*.22+s*.78; s+=(h(u*res+fract(t)*91.)-.5)*.018; s=mix(s,vec3(1.,.96,.9),fl); gl_FragColor=vec4(s*(1.-dim),1.);}`, { tC: { value: this.d.texture }, ca: { value: 0 }, fl: { value: 0 }, dim: { value: 0 }, ex: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) } });
+        float l=dot(s,vec3(.2126,.7152,.0722)); s=mix(s,s*vec3(.88,.96,1.16),(1.-smoothstep(0.,.45,l))*gr); s=mix(s,s*vec3(1.06,1.,.92),smoothstep(.45,.95,l)*.7); s=mix(vec3(l),s,1.1); s*=tint;
+        s=pow(max(s,0.),vec3(1./2.2)); s=s*s*(3.-2.*s)*.22+s*.78; s+=(h(u*res+fract(t)*91.)-.5)*.018; s=mix(s,vec3(1.,.96,.9),fl); gl_FragColor=vec4(s*(1.-dim),1.);}`, { tC: { value: this.d.texture }, ca: { value: 0 }, fl: { value: 0 }, gr: { value: .75 }, dim: { value: 0 }, ex: { value: 1 }, tint: { value: new THREE.Vector3(1, 1, 1) } });
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .42, .78, .95);
     this.fs = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mAO); this.fsS = new THREE.Scene(); this.fsS.add(this.fs); this.fsC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.fs.frustumCulled = false;
     this.u = this.mOut.uniforms; this.focus = 25; this.aperture = 1;

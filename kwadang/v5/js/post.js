@@ -9,9 +9,9 @@ export function patchShadows() {
   C[k] = C[k].replace('float getShadow(', `float pcssRot(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))))*6.2831853;}
 	float getShadow(`).replace(/#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?#elif defined\( SHADOWMAP_TYPE_VSM \)/, `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
       vec2 tx=shadowRadius/shadowMapSize; float a0=pcssRot(gl_FragCoord.xy),bs=0.,bn=0.;
-      for(int i=0;i<7;i++){float r=sqrt((float(i)+.5)/7.),a=a0+float(i)*2.399963;float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*r*tx*5.));if(d<shadowCoord.z){bs+=d;bn+=1.;}}
+      for(int i=0;i<6;i++){float r=sqrt((float(i)+.5)/6.),a=a0+float(i)*2.399963;float d=unpackRGBAToDepth(texture2D(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*r*tx*5.));if(d<shadowCoord.z){bs+=d;bn+=1.;}}
       if(bn>0.){float pen=clamp((shadowCoord.z-bs/bn)*60.,.35,5.);shadow=0.;
-        for(int i=0;i<14;i++){float r=sqrt((float(i)+.5)/14.),a=a0+float(i)*2.399963;shadow+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*r*tx*pen,shadowCoord.z);}shadow/=14.;}
+        for(int i=0;i<10;i++){float r=sqrt((float(i)+.5)/10.),a=a0+float(i)*2.399963;shadow+=texture2DCompare(shadowMap,shadowCoord.xy+vec2(cos(a),sin(a))*r*tx*pen,shadowCoord.z);}shadow/=10.;}
 		#elif defined( SHADOWMAP_TYPE_VSM )`);
 }
 
@@ -53,7 +53,7 @@ export class Pipeline {
       void main(){vec3 c=texture2D(tC,u).rgb; bvec3 k=greaterThanEqual(c,vec3(0.)); c=all(k)?min(c,vec3(60.)):vec3(0.); vec4 a=on>.5?texture2D(tA,u):vec4(0.,0.,0.,1.); float l=dot(c,vec3(.3,.6,.1)); vec3 ac=mix(vec3(.05,.07,.16)*.35+a.a*.92,vec3(1.),a.a); c*=mix(ac,vec3(1.),smoothstep(.7,2.2,l)); c+=a.rgb;
       float z=-vz(u); float co=clamp((z-foc)/z*ap,-1.,1.); gl_FragColor=vec4(c,co);}`, { tC: { value: this.main.texture }, tA: { value: this.b.texture }, foc: { value: 25 }, ap: { value: 1 }, on: { value: 1 } });
     this.mDof = mat(`uniform sampler2D tC; uniform vec2 res; varying vec2 u; void main(){vec4 c=texture2D(tC,u);vec3 s=c.rgb;float w=1.;float mx=res.y*.011;vec2 px=1./res;
-      for(int i=1;i<34;i++){float r=sqrt(float(i)/34.),a=float(i)*2.399963;vec4 q=texture2D(tC,u+vec2(cos(a),sin(a))*r*mx*px);float qa=abs(q.a),need=r; float cov=q.a<c.a?qa:min(qa,abs(c.a)+.02); float k=smoothstep(need-.12,need+.12,cov);s+=q.rgb*k;w+=k;}
+      for(int i=1;i<25;i++){float r=sqrt(float(i)/25.),a=float(i)*2.399963;vec4 q=texture2D(tC,u+vec2(cos(a),sin(a))*r*mx*px);float qa=abs(q.a),need=r; float cov=q.a<c.a?qa:min(qa,abs(c.a)+.02); float k=smoothstep(need-.12,need+.12,cov);s+=q.rgb*k;w+=k;}
       gl_FragColor=vec4(s/w,1.);}`, { tC: { value: this.c.texture } });
     this.mOut = mat(`uniform sampler2D tC; uniform vec2 res; uniform float t,ca,fl,dim,ex; uniform vec3 tint; varying vec2 u;
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}

@@ -18,7 +18,7 @@ const PEN = ['가족 모두 어깨 1분씩 주물러 주기', '캐럴 한 소절
 
 export async function startHost() {
   document.body.className = 'host'; UI.mount($('#app'));
-  await new Promise(r => setTimeout(r, 40)); try { await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"', '711꽈당'), document.fonts.load('20px Jua', '가')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
+  await new Promise(r => setTimeout(r, 40)); try { await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"', '0123456789동꽈당'), document.fonts.load('20px Jua', '가')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
   /* ───────── 렌더러 ───────── */
   const cv = $('#cv'), ren = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false }); patchShadows();
   ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.NoToneMapping;

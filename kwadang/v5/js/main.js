@@ -18,7 +18,7 @@ const PEN = ['가족 모두 어깨 1분씩 주물러 주기', '캐럴 한 소절
 
 export async function startHost() {
   document.body.className = 'host'; UI.mount($('#app'));
-  await new Promise(r => setTimeout(r, 40)); try { await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"', '711꽈당'), document.fonts.load('20px Jua', '가')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
+  await new Promise(r => setTimeout(r, 40)); try { await Promise.race([Promise.all([document.fonts.load('40px "Black Han Sans"', '0123456789동꽈당'), document.fonts.load('20px Jua', '가')]), new Promise(r => setTimeout(r, 2500))]); } catch {}
   /* ───────── 렌더러 ───────── */
   const cv = $('#cv'), ren = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', stencil: false }); patchShadows();
   ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap; ren.toneMapping = THREE.NoToneMapping;
@@ -28,9 +28,9 @@ export async function startHost() {
 
   /* ───────── 카메라 ───────── */
   const SHOT = {
-    lobby: { p: V(2, 4.3, 21), l: V(-1.2, 5.6, -12), f: 49, d: 22, a: .34, off: 1 }, play: { p: V(0, 23, 21), l: V(0, 0, -.55), f: 38, d: 31, a: .55 }, podium: { p: V(0, 3.2, 13.6), l: V(0, 4.2, -3), f: 40, d: 16, a: .5 },
+    lobby: { p: V(2, 4.3, 21), l: V(-1.2, 5.6, -12), f: 49, d: 22, a: .34, off: 1 }, play: { p: V(0, 24.6, 22.6), l: V(0, 0, -.35), f: 38, d: 33, a: .55 }, podium: { p: V(0, 3.2, 13.6), l: V(0, 4.2, -3), f: 40, d: 16, a: .5 },
     star: { p: V(-3.5, 13.4, -9.5), l: V(-8.8, 15.2, -18.6), f: 32, d: 10.5, a: .8 }, lamp: { p: V(-8.2, 3.6, -5.4), l: V(-11.6, 5.1, -11.6), f: 30, d: 7, a: 1 }, low: { p: V(-9, 1.5, 12.8), l: V(4, 2.2, -8), f: 36, d: 12, a: .8 }, gate: { p: V(6, 2.1, -14.2), l: V(-6, 6, -31), f: 40, d: 9, a: .6 },
-    home: { p: V(12, 9, -4), l: V(14, 9, -31), f: 30, d: 27, a: .3 }, line: { p: V(0, 6.2, 20.4), l: V(0, 5.2, -4), f: 42, d: 16, a: .45 }
+    home: { p: V(12, 9, -4), l: V(14, 9, -31), f: 30, d: 27, a: .3 }, red: { p: V(0, 17.2, 21.4), l: V(0, .9, -1.5), f: 38, d: 27, a: .5 }, line: { p: V(0, 6.2, 20.4), l: V(0, 5.2, -4), f: 42, d: 16, a: .45 }
   };
   const Cm = { p: SHOT.lobby.p.clone(), l: SHOT.lobby.l.clone(), f: 49, d: 19, a: .34, off: 1, A: null, B: SHOT.lobby, t: 1, dur: 1, e: outExpo, tr: 0, z: 0, fx: 0, fz: 0, kick: 0 };
   const go = (s, d = 1, e = outExpo) => { Cm.A = { p: Cm.p.clone(), l: Cm.l.clone(), f: Cm.f, d: Cm.d, a: Cm.a, off: Cm.off }; Cm.B = s; Cm.t = 0; Cm.dur = d; Cm.e = e; }, cut = s => { go(s, 0); Cm.t = 1; }, shake = k => { Cm.tr = Math.min(1, Cm.tr + k); };
@@ -105,7 +105,7 @@ export async function startHost() {
       if (p.stun > 0) ix = iz = 0; if (play && M.hold) ix = iz = 0;
       if (play && M.mash) { if (presses > 0) M.mash(p, presses); }
       else if (act && p.buf > 0 && p.cd <= 0 && p.stun <= 0) { p.buf = 0; if (play && M.act) M.act(p); else { doDash(p); p.cd = 1.5; } p.cdm = p.cd; }
-      const sp = (play && M.speed?.(p)) || 1, ac = (lake ? 15.5 : 23) * sp, dr = lake ? 1.35 : 2.6, ox = p.vx, oz = p.vz;
+      const sp = (play && M.speed?.(p)) || 1, ac = (lake ? 15.5 : 23) * sp, dr = lake ? 1.35 : play && M.dr || 2.6, ox = p.vx, oz = p.vz;
       if (p.y > .02 || p.vy) { p.vy -= (play && M.grav || 24) * dt; p.y += p.vy * dt; if (p.y <= 0 && !p.fall) { if (p.vy < -5) { fx.snow(p.x, p.z, 30, 5); fx.ring(p.x, .25, p.z, 2.6, '#dfeaff', .4); p.r.bump(1.3); sfx('hit', .45); } p.y = 0; p.vy = 0; } }
       if (p.fall) { p.vx *= 1 - dt * 2; p.vz *= 1 - dt * 2; if (p.y < -.7 && !p.wet) { p.wet = 1; fx.splash(p.x, p.z); sfx('splash'); shake(.35); ko(p); } }
       else {
@@ -144,17 +144,17 @@ export async function startHost() {
 
   /* ───────── 진행 ───────── */
   const T = new Set(), later = (f, s) => { const o = { t: s, f }; T.add(o); return o; };
-  const reset = () => P.forEach((p, i) => { const M = G.mode, a = -Math.PI / 2 + i / P.length * Math.PI * 2 + Math.PI, r = M?.lake ? 6.2 : M?.ring || 8.4; Object.assign(p, { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0, vy: 0, vx: 0, vz: 0, alive: true, fall: 0, fly: 0, spin: 0, wet: 0, air: 0, cd: 0, dash: 0, stun: 0, inv: 0, buf: 0, ko: 0, carry: [], n: 0, by: null, byT: 0, place: 0, lb: p.b, ax: 0, az: 0, sx: 0, sz: 0 }); p.yaw = Math.atan2(-p.x, -p.z); if (M?.line) { p.x = (i - (P.length - 1) / 2) * 2.9; p.z = 4.5; p.yaw = Math.PI; } p.r.root.visible = true; p.cl.visible = false; });
+  const reset = () => P.forEach((p, i) => { const M = G.mode, a = -Math.PI / 2 + i / P.length * Math.PI * 2 + Math.PI, r = M?.lake ? 6.2 : M?.ring || 8.4; Object.assign(p, { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0, vy: 0, vx: 0, vz: 0, alive: true, fall: 0, fly: 0, spin: 0, wet: 0, air: 0, cd: 0, dash: 0, stun: 0, inv: 0, buf: 0, ko: 0, carry: [], n: 0, by: null, byT: 0, place: 0, lb: p.b, ax: 0, az: 0, sx: 0, sz: 0 }); p.yaw = Math.atan2(-p.x, -p.z); if (M?.line) { p.x = (i - (P.length - 1) / 2) * 2.9; p.z = 4.5; p.yaw = Math.PI; } M?.place?.(p, i, P.length); p.r.root.visible = true; p.cl.visible = false; });
   const clearStage = () => { Gm.clear(); balls.forEach(b => { b.l = 0; b.o.visible = false; }); pod.visible = false; G.slow = 1; W.U.pOn.value = 0; };
-  const startGame = () => { if (G.ph !== 'lobby') return; if (P.length < 2) setBots(3); P.forEach(p => { p.score = p.was = p.add = 0; }); G.round = 0; const main = MODES.map((m, i) => i).filter(i => !MODES[i].fin).sort(() => Math.random() - .5), fin = MODES.findIndex(m => m.fin); const seen = JSON.parse(store.get('seen') || '[]'); main.sort((a, b) => seen.includes(a) - seen.includes(b)); G.order = G.rounds >= 10 ? [...main, fin] : [...main.slice(0, G.rounds - 1), fin]; store.set('seen', JSON.stringify([...G.order, ...seen].slice(0, 5))); UI.show('ing'); nextRound(); };
+  const startGame = () => { if (G.ph !== 'lobby') return; if (P.length < 2) setBots(3); P.forEach(p => { p.score = p.was = p.add = 0; }); G.round = 0; const main = MODES.map((m, i) => i).filter(i => !MODES[i].fin).sort(() => Math.random() - .5), fin = MODES.findIndex(m => m.fin); const seen = JSON.parse(store.get('seen') || '[]'); main.sort((a, b) => seen.includes(a) - seen.includes(b)); G.order = G.rounds >= 10 ? [...main, fin] : [...main.slice(0, G.rounds - 1), fin]; store.set('seen', JSON.stringify([...G.order, ...seen].slice(0, 9))); UI.show('ing'); nextRound(); };
   const INTRO = ['star', 'low', 'lamp', 'gate'];
   const nextRound = () => {
-    T.clear(); ending = false; UI.show('ing'); clearStage(); G.mode = MODES[G.order[G.round++]]; const M = G.mode; G.ph = 'intro'; G.t = 0; W.setLake(!!M.lake); W.trails.wipe = true; Gm.stage(M); reset(); music(M.mu || 'play'); const s = SHOT[INTRO[(G.round - 1) % 4]]; cut({ ...s, p: s.p.clone().add(V(.5, .2, .6)) }); go(s, 3.1, t => t); UI.card(M, G.round, G.order.length); sfx('card');
-    later(() => { go(M.line ? SHOT.line : SHOT.play, 1.15); sfx('throw'); W.trails.wipe = false; }, 3.1); later(() => UI.cardOut(), 3.0); [3, 2, 1].forEach((n, i) => later(() => { UI.banner(String(n)); sfx('count'); }, 4.2 + i * .72)); later(() => { UI.banner('출발!'); sfx('go'); G.ph = 'play'; G.t = 0; M.init?.(); hud(); P.forEach(p => { p.lb = p.b; vib(p, [40, 40, 120]); }); }, 6.36);
+    T.clear(); ending = false; UI.show('ing'); clearStage(); G.mode = MODES[G.order[G.round++]]; const M = G.mode; G.ph = 'intro'; G.t = 0; W.setLake(!!M.lake); W.trails.wipe = true; Gm.stage(M); reset(); music(M.mu ?? 'play'); const s = SHOT[INTRO[(G.round - 1) % 4]]; cut({ ...s, p: s.p.clone().add(V(.5, .2, .6)) }); go(s, 3.1, t => t); UI.card(M, G.round, G.order.length); sfx('card');
+    later(() => { go(M.line ? SHOT.line : SHOT[M.shot] || SHOT.play, 1.15); sfx('throw'); W.trails.wipe = false; }, 3.1); later(() => UI.cardOut(), 3.0); [3, 2, 1].forEach((n, i) => later(() => { UI.banner(String(n)); sfx('count'); }, 4.2 + i * .72)); later(() => { UI.banner('출발!'); sfx('go'); G.ph = 'play'; G.t = 0; M.init?.(); hud(); P.forEach(p => { p.lb = p.b; vib(p, [40, 40, 120]); }); }, 6.36);
   };
   let ending = false; const endPlay = d => { if (ending) return; ending = true; later(() => { UI.banner('그만!'); sfx('go'); }, d * .4); later(showResult, d + .7); };
   const showResult = () => {
-    if (G.ph !== 'play') return; ending = false; G.ph = 'result'; const M = G.mode, val = p => M.val ? M.val(p) : p.alive ? 99 : -p.place, s = [...P].sort((a, b) => val(b) - val(a)), pts = [5, 3, 2, 1, 1, 0, 0, 0]; s.forEach(p => { const r = P.filter(q => val(q) > val(p)).length; p.rk = r; p.add = pts[r] + (M.koPt ? Math.min(3, p.ko) : 0); p.was = p.score; p.score += p.add; }); Gm.over?.(); UI.show('ing'); music('lobby'); sfx('win'); const w = s.filter(p => p.rk === 0), last = G.round >= G.order.length; UI.result(w.map(p => p.name).join(', '), s, last, M); w.forEach(p => { if (p.alive) fx.confetti(p.x, 2, p.z, 70, 12); vib(p, [60, 40, 60, 40, 160]); }); go({ ...(M.line ? SHOT.line : SHOT.play), off: .9 }, .9); later(() => advance(), 11);
+    if (G.ph !== 'play') return; ending = false; G.ph = 'result'; const M = G.mode, val = p => M.val ? M.val(p) : p.alive ? 99 : -p.place, s = [...P].sort((a, b) => val(b) - val(a)), pts = [5, 3, 2, 1, 1, 0, 0, 0]; s.forEach(p => { const r = P.filter(q => val(q) > val(p)).length; p.rk = r; p.add = pts[r] + (M.koPt ? Math.min(3, p.ko) : 0); p.was = p.score; p.score += p.add; }); Gm.over?.(); UI.show('ing'); music('lobby'); sfx('win'); const w = s.filter(p => p.rk === 0), last = G.round >= G.order.length; UI.result(M.who ? M.who() : w.map(p => p.name).join(', '), s, last, M); w.forEach(p => { if (p.alive) fx.confetti(p.x, 2, p.z, 70, 12); vib(p, [60, 40, 60, 40, 160]); }); go({ ...(M.line ? SHOT.line : SHOT[M.shot] || SHOT.play), off: .9 }, .9); later(() => advance(), 11);
   };
   const podium = () => {
     T.clear(); UI.show('ing'); clearStage(); G.ph = 'podium'; G.mode = null; W.setLake(false); W.trails.wipe = true; later(() => W.trails.wipe = false, .6); reset(); pod.visible = true; music('end'); const s = [...P].sort((a, b) => b.score - a.score); s.forEach((p, i) => { const q = [[0, 2.35], [-2.9, 1.65], [2.9, 1.15]][i]; if (q) Object.assign(p, { x: q[0], z: -3, py: q[1] }); else { const n = s.length - 3, k = i - 3; Object.assign(p, { x: (k - (n - 1) / 2) * 2.7, z: 2.4, py: 0 }); } p.yaw = 0; p.y = 15; p.vy = 0; p.land = 1.2 + (i < 3 ? (2 - i) * .75 + .4 : (i - 3) * .12); p.r.root.visible = false; });
@@ -189,13 +189,13 @@ export async function startHost() {
     if (G.ph === 'play' && G.mode.time) { const l = Math.max(0, G.mode.time - G.t), c = Math.ceil(l); if (c !== G.lc) { G.lc = c; UI.clock(c); if (c <= 5 && c > 0) sfx('count'); if (c % 2 === 0) hud(); } if (l <= 0) endPlay(.8); } else if (G.lc !== '') { G.lc = ''; UI.clock(''); }
     camStep(rdt, t); draw(dt, t); fx.update(dt, vh * Q.pr); W.update(dt, t, cam);
   };
-  let acc = 0, fr = 0; const tune = ms => { acc += ms; if (++fr < 45) return; const a = acc / fr; acc = fr = 0; if (a < 23) return; if (Q.pr > 1) { Q.pr = Math.max(1, Q.pr * .85); size(); } else if (Q.dof) { Q.dof = 0; } else if (Q.pr > .75) { Q.pr = .75; size(); } else if (W.moon.shadow.mapSize.x > 2000) { W.moon.shadow.mapSize.set(1536, 1536); W.moon.shadow.map?.dispose(); W.moon.shadow.map = null; } else if (post.q.ao) post.q.ao = 0; else if (Q.pr > Q.min) { Q.pr = Q.min; size(); } };
+  let acc = 0, fr = 0; const tune = ms => { acc += ms; if (++fr < 45) return; const a = acc / fr; acc = fr = 0; if (a < 23) return; if (Q.pr > 1) { Q.pr = Math.max(1, Q.pr * .85); size(); } else if (Q.dof) { Q.dof = 0; } else if (Q.pr > .75) { Q.pr = .75; size(); } else if (W.moon.shadow.mapSize.x > 1600) { W.moon.shadow.mapSize.set(1536, 1536); W.moon.shadow.map?.dispose(); W.moon.shadow.map = null; } else if (post.q.ao) post.q.ao = 0; else if (Q.pr > Q.min) { Q.pr = Q.min; size(); } };
   let pt = 0, T0 = 0, warm = 0; const loop = now => { const ms = Math.min(200, now - (pt || now)); pt = now; T0 += ms / 1000; sim(Math.min(.05, ms / 1000), T0); post.render(T0); if (++warm > 40 && ms > 0 && ms < 190 && !document.hidden && !qp.get('q')) tune(ms); if (!window.__still) requestAnimationFrame(loop); };
   place(); setBots(G.bots); P.forEach((p, i) => { const [x, z] = spot(i); p.x = x; p.z = z; p.yaw = 0; }); G.ph = 'lobby'; cards(); if (hm.value) findHome(false);
   window.__kw = { G, P, W, sim, post, SHOT, cut, go, Cm, advance, nextRound, podium, lobby, MODES, fx, ren, cam, T, Q, setBots, findHome, step: n => { for (let i = 0; i < n; i++) { T0 += 1 / 60; sim(1 / 60, T0); } post.render(T0); } };
   // 모든 종목의 셰이더를 미리 만들어 두어 경기 중에 멈칫하지 않게 한다
   const tip = $('#load b'); let sec = 0; const tick = setInterval(() => { sec++; if (sec > 3) tip.textContent = `단지에 눈을 쌓는 중 (처음엔 20초쯤 걸려요)`; }, 1000);
-  if (!qp.get('q')) try { ren.setRenderTarget(post.main); await Promise.race([ren.compileAsync(scene, cam), new Promise(r => setTimeout(r, 45000))]); ren.setRenderTarget(null); } catch (e) { console.warn(e); } clearInterval(tick);
+  if (!qp.get('q')) try { ren.setRenderTarget(post.main); await Promise.race([ren.compileAsync(scene, cam), new Promise(r => setTimeout(r, 45000))]); ren.setRenderTarget(null); W.setLake(true); Gm.warm(); P.forEach(p => p.cl.visible = true); post.render(0); Gm.clear(); P.forEach(p => p.cl.visible = false); W.setLake(false); await new Promise(r => setTimeout(r, 30)); post.render(0); } catch (e) { console.warn(e); } clearInterval(tick);
   requestAnimationFrame(t => { loop(t); $('#load').classList.add('bye'); setTimeout(() => $('#load')?.remove(), 700); });
 
   /* ───────── 방 열기 ───────── */

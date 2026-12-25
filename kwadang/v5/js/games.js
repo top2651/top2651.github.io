@@ -1,5 +1,6 @@
-// 종목 10가지. 조작은 언제나 조이스틱 + 버튼 하나.
+// 종목 15가지(추가 5가지는 games2.js). 조작은 언제나 조이스틱 + 버튼 하나.
 import { snowMat, merge, at, lumpy } from './kit.js';
+import { moreGames } from './games2.js';
 
 export function makeGames(X) {
   const { THREE, scene, W, P, G, R, fx, sfx, music, UI, vib, pop, push, blast, launch, ko, near, hud, putGift, putMark, shake, hitstop, lens, Cm, doDash, CHARS, rnd, clamp, pick, V, endPlay } = X;
@@ -25,8 +26,8 @@ export function makeGames(X) {
   const colG = new THREE.CylinderGeometry(.62, .62, 1, 28, 1, true).translate(0, .5, 0), cols = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(colG, new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { c: { value: C('#fff') }, h: { value: 1 }, t: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 u; varying vec3 n,v; void main(){u=uv;n=normalMatrix*normal;vec4 m=modelViewMatrix*vec4(position,1.);v=-m.xyz;gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec2 u; varying vec3 n,v; uniform vec3 c; uniform float h,t,k; void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.6);float y=u.y*h;float b=smoothstep(.42,.5,fract(y*1.1-t*1.4));vec3 q=c*(.35+f*1.6+b*.5)+vec3(1.)*smoothstep(.93,1.,u.y)*(1.5+k*3.);gl_FragColor=vec4(q*(.34+k*.6),1.);}' })); hide(m); return { m, h: 0 }; });
 
   let gifts = [], bombs = [], ST = {};
-  const clear = () => { gifts = []; bombs = []; BM.forEach(b => { b.g.visible = false; b.on = 0; }); bumpers.forEach(b => { b.g.visible = false; }); bars.forEach(b => { b.g.visible = false; b.on = 0; }); hub.visible = star.visible = false; for (const L of [rolls, shots]) L.forEach(r => { r.on = 0; r.m.visible = false; }); lanes.forEach(l => { l.visible = false; }); cols.forEach(c => { c.m.visible = false; c.h = 0; }); dyn.forEach(l => { l.intensity = 0; }); P.forEach(p => { if (p.sb) p.sb.visible = false; p.sr = 0; }); };
-  const stage = M => { if (M.bump) bumpers.forEach(b => { b.g.visible = true; }); if (M.id === 'bar') { hub.visible = true; bars[0].g.visible = true; bars[0].a = .3; bars[0].w = 0; bars[0].on = 1; } if (M.id === 'paint') { W.paint.clear(); W.U.pOn.value = 1; } if (M.id === 'mash') P.forEach((p, i) => { cols[i].h = .05; }); ST = {}; };
+  const clear = () => { MO.clear(); gifts = []; bombs = []; BM.forEach(b => { b.g.visible = false; b.on = 0; }); bumpers.forEach(b => { b.g.visible = false; }); bars.forEach(b => { b.g.visible = false; b.on = 0; }); hub.visible = star.visible = false; for (const L of [rolls, shots]) L.forEach(r => { r.on = 0; r.m.visible = false; }); lanes.forEach(l => { l.visible = false; }); cols.forEach(c => { c.m.visible = false; c.h = 0; }); dyn.forEach(l => { l.intensity = 0; }); P.forEach(p => { if (p.sb) p.sb.visible = false; p.sr = 0; }); };
+  const stage = M => { if (M.bump) bumpers.forEach(b => { b.g.visible = true; }); if (M.id === 'bar') { hub.visible = true; bars[0].g.visible = true; bars[0].a = .3; bars[0].w = 0; bars[0].on = 1; } if (M.id === 'paint') { W.paint.clear(); W.U.pOn.value = 1; } if (M.id === 'mash') P.forEach((p, i) => { cols[i].h = .05; }); ST = {}; MO.stage(M); };
   const wander = (p, a, r = 6, s = .7) => { a.x = Math.cos(G.t * s + p.ch * 1.3) * r - p.x; a.z = Math.sin(G.t * s * 1.2 + p.ch) * r - p.z; };
   const flee = (p, a, e) => { let x = p.x - e.x, z = p.z - e.z; if (Math.hypot(p.x, p.z) > 7.5) { const s = Math.sign(p.x * z - p.z * x) || 1; x = x * .3 - p.x * .6 - p.z * s * .6; z = z * .3 - p.z * .6 + p.x * s * .6; } a.x = x; a.z = z; };
   const spill = (p, by) => { if (p.drop > 0 || !p.carry.length) return; p.drop = .5; const n = Math.min(6, Math.ceil(p.carry.length * .4)); for (let i = 0; i < n; i++) { const g = p.carry.pop(), a = rnd(0, 6.28), v = rnd(4, 9); p.n -= g.v; gifts.push({ ...g, x: p.x, y: 2 + i * .3, z: p.z, vx: Math.cos(a) * v, vy: rnd(6, 10), vz: Math.sin(a) * v, w: rnd(-6, 6), wait: .55, age: 0 }); } by.ko++; pop(`선물 ${n}개 와르르!`, p, '#ffcf4d', 1); };
@@ -101,10 +102,11 @@ export function makeGames(X) {
       init() { P.forEach((p, i) => { p.n = 0; cols[i].m.visible = true; }); hud(); }, step(dt) { ST.h = (ST.h || 0) - dt; if (ST.h < 0) { ST.h = .25; hud(); } },
       bot(p, a) { p.ai.t = rnd(.1, .19) / p.ai.d; a.hit = true; } }
   ];
+  const MO = moreGames({ ...X, dyn }); modes.splice(modes.length - 1, 0, ...MO.modes);
   const over = () => { if (ST.o) star.visible = true; bombs.forEach(b => { b.m.g.visible = false; }); bombs = []; };
   const tq = new THREE.Quaternion(), ax = V(0, 0, 0);
   const draw = (dt, t) => {
-    const M = G.mode, id = M?.id;
+    const M = G.mode, id = M?.id; MO.draw(dt, t);
     for (const g of gifts) { g.sq = Math.max(0, (g.sq || 0) - dt * 5); putGift(g.x, g.y, g.z, g.y > 1 ? Math.sin(g.age * 3) * .25 : 0, g.ry, 0, .98 - g.sq * .15, g.c); if (g.y > 1.5 && g.vy < 0 && !g.vx) putMark(g.x, g.z, 1.6 - g.y * .05, g.v > 1 ? goldM : white); }
     BM.forEach(m => { const b = bombs.find(q => q.m === m); if (!b) { m.on = 0; if (id === 'bomb') dyn[BM.indexOf(m)].intensity = 0; return; } const p = b.p, k = 1 - clamp(b.t / 10, 0, 1); b.fl = Math.max(0, (b.fl || 0) - dt * 7); ax.set(p.x, p.y + 3.1, p.z); if (!m.on) m.g.position.copy(ax); m.g.position.lerp(ax, Math.min(1, dt * 16)); m.g.rotation.y += dt * 2; const s = 1 + b.fl * (.12 + k * .2) + k * .15; m.g.scale.setScalar(s); m.bm.emissiveIntensity = b.fl * (.8 + k * 2.4); const l = dyn[BM.indexOf(m)]; l.color.set('#ff4a1a'); l.intensity = 25 + b.fl * 170; l.position.copy(m.g.position); m.on = 1; fx.spark(m.g.position.x + Math.cos(-m.g.rotation.y) * .34 * s, m.g.position.y + 1.02 * s, m.g.position.z + Math.sin(-m.g.rotation.y) * .34 * s); putMark(p.x, p.z, 2.1 + Math.sin(t * 14) * .15, redM); });
     bumpers.forEach(b => { if (!b.g.visible) return; b.k = Math.max(0, b.k - dt * 5); const s = 1 + Math.sin(b.k * 9) * b.k * .16; b.m.scale.set(s, 1 + b.k * .35, s); b.m.rotation.y += dt * .4; b.m.material.emissiveIntensity = .03 + b.k * .7; });
@@ -115,5 +117,6 @@ export function makeGames(X) {
     if (id === 'roll') P.forEach(p => { if (!p.sb?.visible) return; const v = Math.hypot(p.vx, p.vz), r = p.sr, d = 1.15 + r * .92, x = p.x + Math.sin(p.yaw) * d, z = p.z + Math.cos(p.yaw) * d; p.sb.position.set(x, r * .95 + p.y, z); p.sb.scale.setScalar(r); if (v > .2) { tq.setFromAxisAngle(ax.set(p.vz / v, 0, -p.vx / v), v / r * dt); p.sq.premultiply(tq); p.sb.quaternion.copy(p.sq); } if (r > .5) W.trails.stamp(x, z, r * .8); });
     if (id === 'mash') P.forEach((p, i) => { const c = cols[i]; c.h += (.3 + p.n * .1 - c.h) * Math.min(1, dt * 12); c.k = Math.max(0, (c.k || 0) - dt * 8); c.m.position.set(p.x, .1, p.z - 2.4); c.m.scale.set(1 + c.k * .12, c.h, 1 + c.k * .12); const u = c.m.material.uniforms; u.c.value.copy(p.col); u.h.value = c.h; u.t.value = t; u.k.value = c.k; });
   };
-  return { modes, bumpers, clear, stage, draw, over };
+  const warm = () => { MO.warm(); for (const o of [...bumpers.map(b => b.g), ...BM.map(b => b.g), ...bars.map(b => b.g), hub, star, rolls[0].m, shots[0].m, lanes[0], cols[0].m]) o.visible = true; };
+  return { modes, bumpers, clear, stage, draw, over, warm };
 }

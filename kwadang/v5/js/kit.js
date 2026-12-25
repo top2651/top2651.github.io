@@ -96,16 +96,16 @@ export const needleMat = (snow = .35, glow = null) => {
 const card = (() => { let g; return () => { if (g) return g; g = new THREE.PlaneGeometry(1, 1, 2, 5); g.translate(0, .5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), x = p.getX(i); p.setXYZ(i, x * .82, -y * y * .22 - Math.abs(x) * .14, y); } return g; }; })();
 export const firGeo = (n, H, R, sd, o = {}) => {
   reseed(sd); const { y0 = .07, pow = .9, len = 1 } = o, P = [], N = [], U = [], K = [], A = [], I = []; const b = card(), bp = b.attributes.position, bu = b.attributes.uv, bi = b.index.array, m = new THREE.Matrix4(), v = V(), nn = V();
-  const top = []; for (let i = 0; i < n; i++) {
+  const top = [], fr = []; for (let i = 0; i < n; i++) {
     const t = Math.pow((i + .5) / n, .8), y = H * (y0 + (.99 - y0) * t), r = (R * Math.pow(1 - t, pow) + .012 * H) * rr(.82, 1.12), a = i * 2.39996 + rr(-.25, .25), L = Math.max(H * .075, r * .92) * len, tl = rr(-.05, .28) + (1 - t) * .16 - t * .55;
     for (let k = 0; k < 2; k++) {
-      const c = rr(.7, 1.12), w = L * rr(.72, .95); m.makeRotationFromEuler(new THREE.Euler(tl, Math.PI / 2 - a, 0, 'YXZ')).multiply(new THREE.Matrix4().makeRotationZ(k ? rr(.6, 1.1) : rr(-.35, .1))).scale(V(w, L, L)); m.setPosition(Math.cos(a) * (r - L * .9), y, Math.sin(a) * (r - L * .9)); const base = P.length / 3;
+      const c = rr(.7, 1.12), w = L * rr(.72, .95); m.makeRotationFromEuler(new THREE.Euler(tl, Math.PI / 2 - a, 0, 'YXZ')).multiply(new THREE.Matrix4().makeRotationZ(k ? rr(.6, 1.1) : rr(-.35, .1))).scale(V(w, L, L)); m.setPosition(Math.cos(a) * (r - L * .9), y, Math.sin(a) * (r - L * .9)); if (!k) fr.push(m.clone()); const base = P.length / 3;
       for (let q = 0; q < bp.count; q++) { v.fromBufferAttribute(bp, q); const e = v.z; v.applyMatrix4(m); P.push(v.x, v.y, v.z); nn.set(Math.cos(a) * .75, .8, Math.sin(a) * .75).normalize(); N.push(nn.x, nn.y, nn.z); U.push(bu.getX(q), bu.getY(q)); K.push(c, c, c); A.push(Math.min(1, Math.hypot(v.x, v.z) / (R * Math.pow(Math.max(.02, 1 - v.y / H), pow) + .3))); }
       for (const q of bi) I.push(base + q);
     }
     if (i % 2 === 0) top.push([Math.cos(a) * r * .8, y - L * .02, Math.sin(a) * r * .8, L * rr(.13, .24), a]);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aI', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I); g.userData.pads = top; return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('aI', new THREE.Float32BufferAttribute(A, 1)); g.setIndex(I); g.userData.pads = top; g.userData.fr = fr; return g;
 };
 /* 가지에 얹힌 눈더미 */
 export const padGeo = pads => { const s0 = new THREE.IcosahedronGeometry(1, 4); s0.deleteAttribute('uv'); s0.deleteAttribute('normal'); const s = mergeVertices(s0), G = []; for (const [x, y, z, r, a] of pads) { const g = s.clone(), p = g.attributes.position, k = sr() * 50; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Z = p.getZ(i), f = 1 + .2 * Math.sin(X * 3 + k) * Math.cos(Z * 2.6 + k) + .09 * Math.sin(X * 8 + k * 2) * Math.sin(Z * 7 + k) + .05 * Math.sin(X * 17 + Z * 13 + k); p.setXYZ(i, p.getX(i) * f, Math.max(-.25, p.getY(i)) * f, p.getZ(i) * f); } g.applyMatrix4(M4([x, y + r * .1, z], [0, -a, -.22], [r * 1.45, r * .42, r])); g.computeVertexNormals(); G.push(g); } return merge(G); };

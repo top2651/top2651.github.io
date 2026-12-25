@@ -44,7 +44,7 @@ const tex = () => {
 const col = c => new THREE.Color(c);
 /* 털 껍질: 같은 구를 바깥으로 조금씩 키우며 노이즈로 깎아 한 올씩 남긴다 */
 const light = (c, k = .5) => col(c).lerp(col('#ffffff'), k);
-const SN = 13, shells = {};
+const SN = 10, shells = {};
 const shell = c => shells[c] ??= (() => {
   const m = new THREE.MeshPhysicalMaterial({ color: c, roughness: 1, sheen: 1, sheenRoughness: .4, sheenColor: light(c, .65) });
   m.onBeforeCompile = s => {
@@ -272,7 +272,7 @@ export function makeRider(i) {
   const st = { sq: 0, sqv: 0, lx: 0, lz: 0, vx: 0, vz: 0, blink: 1 + Math.random() * 3, look: 0 };
   return {
     root, tilt, head, tube, mat: tm, i,
-    bump(k = 1) { st.sqv -= 9 * k; tm.userData.hot.value = Math.min(1.4, .9 * k); },
+    bump(k = 1) { st.sqv -= 9 * k; tm.userData.hot.value = Math.max(0, Math.min(1.4, .9 * k)); },
     // ax, az: 월드 가속도(기울기용), sp: 속도
     update(dt, t, o) {
       const { ax = 0, az = 0, sp = 0, dash = 0, dizzy = 0 } = o;

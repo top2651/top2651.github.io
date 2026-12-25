@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>꽈당! 크리스마스</title>
-<meta name="claude:search" content="큰 화면 하나와 휴대폰 여러 대로 하는 3D 크리스마스 파티 게임. 휴대폰이 조이스틱이 되고, 최대 8명이 도넛 튜브 썰매를 타고 빙판 밀치기, 폭탄 돌리기, 눈싸움 등 열 가지 종목을 겨룬다. 지도로 지은 눈 내린 아파트 단지가 무대다. Christmas family party game, phone as controller, bumper sleds.">
+<meta name="claude:search" content="큰 화면 하나와 휴대폰 여러 대로 하는 3D 크리스마스 파티 게임. 휴대폰이 조이스틱이 되고, 최대 8명이 도넛 튜브 썰매를 타고 빙판 밀치기, 폭탄 돌리기, 눈싸움, 대왕 방울 축구 등 열다섯 가지 종목을 겨룬다. 지도로 지은 눈 내린 아파트 단지가 무대다. Christmas family party game, phone as controller, bumper sleds.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1a1747">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
-<link rel="stylesheet" href="v4/ui.css">
+<link rel="stylesheet" href="v5/ui.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -23,10 +23,10 @@
 <script type="module">
 const code = (location.hash.slice(1).match(/^[A-Za-z]{4}$/) || [''])[0].toUpperCase();
 const small = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 700;
-const phone = async () => (await import('./v4/js/phone.js')).startPhone(code);
+const phone = async () => (await import('./v5/js/phone.js')).startPhone(code);
 const host = async () => {
   document.getElementById('app').innerHTML = '<div id="load"><b>단지에 눈을 쌓는 중</b></div>';
-  try { await (await import('./v4/js/main.js')).startHost(); }
+  try { await (await import('./v5/js/main.js')).startHost(); }
   catch (e) { console.error(e); document.getElementById('app').innerHTML = '<div id="load"><b>3D 화면을 열지 못했어요. 크롬이나 엣지 최신 버전에서 다시 열어 주세요.</b></div>'; }
 };
 document.getElementById('rh').onclick = host; document.getElementById('rp').onclick = phone;

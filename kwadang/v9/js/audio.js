@@ -46,6 +46,8 @@ const FX = {
   go: t => { [79, 84, 88].forEach(m => bell(t, m, 1.1, .24, sfxBus)); hiss(t, .5, 800, .6, .3, 5000); },
   card: t => { hiss(t, .28, 300, .8, .5, 4000); tone(t + .2, 95, .3, { v: .7, to: 45 }); },
   win: t => [67, 72, 76, 79, 84].forEach((m, i) => { bell(t + i * .1, m, 1.2, .26, sfxBus); tone(t + i * .1, mtof(m - 12), .3, { type: 'triangle', v: .2 }); }),
+  step: (t, k = .5) => { hiss(t, .1, 1500, .7, .34 * k, 500); hiss(t + .045, .07, 3200, .8, .2 * k, 1400); },
+  jump: t => tone(t, 300, .16, { type: 'triangle', v: .2, to: 620 }),
   roll: (t, k = 0) => tone(t, 500 + k * 25, .05, { type: 'triangle', v: .25 }),
   boing: t => { tone(t, 180, .28, { v: .4, to: 520 }); tone(t, 360, .2, { type: 'triangle', v: .16, to: 900 }); },
   throw: t => { hiss(t, .4, 2400, 1, .22, 500); tone(t, 900, .4, { v: .1, to: 260 }); }
